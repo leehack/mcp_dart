@@ -11,8 +11,10 @@ The manifest pins these transitive security fixes:
 
 - `@hono/node-server 2.1.8` addresses
   [GHSA-rmxm-3fg6-px4f](https://github.com/advisories/GHSA-rmxm-3fg6-px4f).
-- `glob 14.0.2` addresses
-  [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4).
+- `glob 14.0.6` retains the fix for
+  [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)
+  and fixes unbounded ignore-pattern expansion in
+  [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c).
 - `minimatch 11.0.9` retains the fix for
   [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
   and includes the fixes released in 11.0.8 for
@@ -23,6 +25,10 @@ The manifest pins these transitive security fixes:
 The lockfile also resolves `hono 4.13.18` within the SDK's existing range for
 Hono security fixes, including the mount-prefix middleware bypass described in
 [GHSA-4m76-xfj5-7975](https://github.com/honojs/hono/security/advisories/GHSA-4m76-xfj5-7975).
+
+Both TypeScript fixture lockfiles resolve `cross-spawn 7.1.0` within existing
+dependency ranges to fix Windows batch-file command injection in
+[GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
 
 The minimatch pin satisfies ESLint 10.15.0's declared range (`^11.0.5`),
 but some legacy parents still declare minimatch 10.x ranges. The glob override
