@@ -56,6 +56,7 @@ class UriTemplateExpander {
 
   /// The internal list of parsed parts (literals and expressions).
   final List<_UriTemplatePart> _parts;
+  late final List<_MatchSegment> _matchSegments = _compileMatchSegments(_parts);
 
   /// Returns true if the given string contains any URI template expressions (`{...}`).
   static bool isTemplate(String str) {
@@ -381,97 +382,177 @@ class UriTemplateExpander {
   /// Returns a map of extracted variables, or null if the URI doesn't match
   /// the basic template structure.
   TemplateVariables? match(String uri) {
-    const String valuePattern = r'([^/]+?)';
-
-    final StringBuffer pattern = StringBuffer('^');
-    final List<String> varNames = [];
-
-    for (final part in _parts) {
-      if (part is _LiteralPart) {
-        pattern.write(RegExp.escape(part.value));
-      } else if (part is _ExpressionPart) {
-        bool firstInExpr = true;
-        for (final name in part.names) {
-          switch (part.operator) {
-            case '':
-            case '+':
-              if (!firstInExpr) {
-                pattern.write(',');
-              }
-              pattern.write(valuePattern);
-              break;
-            case '#':
-              pattern.write(firstInExpr ? '#' : ',');
-              pattern.write(valuePattern);
-              break;
-            case '.':
-              pattern.write(r'\.');
-              pattern.write(valuePattern);
-              break;
-            case '/':
-              pattern.write(r'/');
-              pattern.write(valuePattern);
-              break;
-            case ';':
-              pattern.write(';');
-              pattern.write(RegExp.escape(name));
-              pattern.write('=');
-              pattern.write(valuePattern);
-              break;
-            case '?':
-              pattern.write(firstInExpr ? r'\?' : '&');
-              pattern.write(RegExp.escape(name));
-              pattern.write('=');
-              pattern.write(valuePattern);
-              break;
-            case '&':
-              pattern.write('&');
-              pattern.write(RegExp.escape(name));
-              pattern.write('=');
-              pattern.write(valuePattern);
-              break;
-            default:
-              if (!firstInExpr) {
-                pattern.write(',');
-              }
-              pattern.write(valuePattern);
-              break;
-          }
-          varNames.add(name);
-          firstInExpr = false;
-        }
-      }
-    }
-    pattern.write(r'$');
-
-    RegExp regex;
-    try {
-      regex = RegExp(pattern.toString());
-    } catch (e) {
-      return null;
-    }
-
-    final match = regex.firstMatch(uri);
-
-    if (match == null) return null;
-
     final result = <String, Object?>{};
-    if (match.groupCount == varNames.length) {
-      for (int i = 0; i < varNames.length; i++) {
-        final value = match.group(i + 1);
-        if (value != null) {
-          try {
-            result[varNames[i]] = Uri.decodeComponent(value);
-          } catch (_) {
-            result[varNames[i]] = value;
-          }
-        }
+    var start = 0;
+    for (var i = 0; i < _matchSegments.length; i++) {
+      final separator = uri.indexOf('/', start);
+      final isLast = i == _matchSegments.length - 1;
+      if ((separator == -1) != isLast) return null;
+
+      final end = isLast ? uri.length : separator;
+      if (!_matchSegments[i].match(uri, start, end, result)) return null;
+      start = end + 1;
+    }
+    return result.isEmpty ? null : result;
+  }
+
+  static List<_MatchSegment> _compileMatchSegments(
+    List<_UriTemplatePart> parts,
+  ) {
+    final segments = <_MatchSegment>[];
+    final literal = StringBuffer();
+    var prefix = '';
+    var names = <String>[];
+    var runs = <_MatchRun>[];
+
+    void endSegment() {
+      final text = literal.toString();
+      if (names.isEmpty) {
+        prefix = text;
+      } else {
+        runs.add(_MatchRun(names, text));
       }
-    } else {
-      return null;
+      segments.add(_MatchSegment(prefix, runs));
+      literal.clear();
+      prefix = '';
+      names = [];
+      runs = [];
     }
 
-    return result.isEmpty ? null : result;
+    void addCapture(String name) {
+      if (literal.isNotEmpty) {
+        final text = literal.toString();
+        if (names.isEmpty) {
+          prefix = text;
+        } else {
+          runs.add(_MatchRun(names, text));
+          names = [];
+        }
+        literal.clear();
+      }
+      names.add(name);
+    }
+
+    for (final part in parts) {
+      switch (part) {
+        case _LiteralPart(:final value):
+          var start = 0;
+          for (var slash = value.indexOf('/');
+              slash != -1;
+              slash = value.indexOf('/', start)) {
+            literal.write(value.substring(start, slash));
+            endSegment();
+            start = slash + 1;
+          }
+          literal.write(value.substring(start));
+        case _ExpressionPart(:final operator, :final varSpecs):
+          for (var i = 0; i < varSpecs.length; i++) {
+            final name = varSpecs[i].name;
+            if (operator == '/') {
+              endSegment();
+            } else {
+              literal.write(
+                switch (operator) {
+                  '#' => i == 0 ? '#' : ',',
+                  '.' || ';' || '&' => operator,
+                  '?' => i == 0 ? '?' : '&',
+                  _ => i == 0 ? '' : ',',
+                },
+              );
+              if (operator == ';' || operator == '?' || operator == '&') {
+                literal.write(name);
+                literal.write('=');
+              }
+            }
+            addCapture(name);
+          }
+      }
+    }
+    endSegment();
+    return segments;
+  }
+}
+
+class _MatchSegment {
+  final String prefix;
+  final List<_MatchRun> runs;
+
+  _MatchSegment(this.prefix, this.runs);
+
+  bool match(String uri, int start, int end, TemplateVariables result) {
+    var position = start + prefix.length;
+    if (position > end || !uri.startsWith(prefix, start)) return false;
+    if (runs.isEmpty) return position == end;
+
+    final suffix = runs.last.literal;
+    final suffixStart = end - suffix.length;
+    if (suffixStart < position || !uri.startsWith(suffix, suffixStart)) {
+      return false;
+    }
+
+    for (var i = 0; i < runs.length; i++) {
+      final run = runs[i];
+      final earliest = position + run.names.length;
+      if (earliest > suffixStart) return false;
+
+      // The next run can absorb any extra input, so an earlier delimiter
+      // cannot rule out a valid later match.
+      final boundary = i == runs.length - 1
+          ? suffixStart
+          : run.findLiteral(uri, earliest, suffixStart);
+      if (boundary == -1) return false;
+
+      for (var j = 0; j < run.names.length; j++) {
+        final captureEnd = j == run.names.length - 1 ? boundary : position + 1;
+        final value = uri.substring(position, captureEnd);
+        try {
+          result[run.names[j]] = Uri.decodeComponent(value);
+        } catch (_) {
+          result[run.names[j]] = value;
+        }
+        position = captureEnd;
+      }
+      position += run.literal.length;
+    }
+    return true;
+  }
+}
+
+class _MatchRun {
+  final List<String> names;
+  final String literal;
+
+  // KMP reuses the matched prefix on a mismatch instead of rescanning input.
+  late final List<int> _failure = _buildFailureTable();
+
+  _MatchRun(this.names, this.literal);
+
+  List<int> _buildFailureTable() {
+    final table = List<int>.filled(literal.length, 0);
+    var matched = 0;
+    for (var i = 1; i < literal.length; i++) {
+      final unit = literal.codeUnitAt(i);
+      while (matched > 0 && unit != literal.codeUnitAt(matched)) {
+        matched = table[matched - 1];
+      }
+      if (unit == literal.codeUnitAt(matched)) matched++;
+      table[i] = matched;
+    }
+    return table;
+  }
+
+  int findLiteral(String uri, int start, int end) {
+    final failure = _failure;
+    var matched = 0;
+    for (var i = start; i < end; i++) {
+      final unit = uri.codeUnitAt(i);
+      while (matched > 0 && unit != literal.codeUnitAt(matched)) {
+        matched = failure[matched - 1];
+      }
+      if (unit == literal.codeUnitAt(matched)) matched++;
+      if (matched == literal.length) return i - matched + 1;
+    }
+    return -1;
   }
 }
 

@@ -265,12 +265,64 @@ void main() {
       expect(result, equals({'q': 'hello world'}));
     });
 
-    test('handles match with invalid regex', () {
+    test('captures regex metacharacters as plain text', () {
       final expander = UriTemplateExpander('/path/{var}');
-      // Test with a URI that creates regex issues
-      final result = expander.match('/path/[invalid');
-      // Should either return null or valid result
-      expect(result, anyOf(isNull, isA<Map>()));
+      expect(expander.match('/path/[draft]'), {'var': '[draft]'});
+    });
+
+    test('keeps the first delimiter and anchors the final suffix', () {
+      final expander = UriTemplateExpander('/files/{name}.{format}.bak');
+      expect(expander.match('/files/report.final.txt.bak'), {
+        'name': 'report',
+        'format': 'final.txt',
+      });
+      expect(expander.match('/files/report.final.txt.bak.tmp'), isNull);
+    });
+
+    test('skips a partial interior delimiter', () {
+      final expander = UriTemplateExpander('/books/{title}-chapter-{id}.txt');
+      expect(expander.match('/books/first-chapters-chapter-2.txt'), {
+        'title': 'first-chapters',
+        'id': '2',
+      });
+    });
+
+    test('keeps adjacent captures nonempty and short from left to right', () {
+      final expander = UriTemplateExpander('/codes/{group}{id}.txt');
+      expect(expander.match('/codes/A123.txt'), {'group': 'A', 'id': '123'});
+      expect(expander.match('/codes/A.txt'), isNull);
+    });
+
+    test('matches named operators and uses the last capture of a name', () {
+      final expander = UriTemplateExpander('/items/{id}{;lang}{?id}{&sort}');
+      expect(expander.match('/items/old;lang=en?id=new&sort=date'), {
+        'id': 'new',
+        'lang': 'en',
+        'sort': 'date',
+      });
+      expect(expander.match('/items/old;locale=en?id=new&sort=date'), isNull);
+    });
+
+    test('splits on raw slashes and preserves empty path segments', () {
+      final expander = UriTemplateExpander('file:///{path}/');
+      expect(expander.match('file:///team%2Fnotes/'), {'path': 'team/notes'});
+      expect(expander.match('file:///team/notes/'), isNull);
+      expect(expander.match('file://team%2Fnotes/'), isNull);
+      expect(expander.match('file:///team%2Fnotes'), isNull);
+      expect(expander.match('file:////'), isNull);
+    });
+
+    test('keeps raw text for malformed percent encoding', () {
+      final expander = UriTemplateExpander('/notes{#section}');
+      expect(expander.match('/notes#draft%ZZ'), {'section': 'draft%ZZ'});
+      expect(
+        expander.match('/notes#draft%20notes'),
+        {'section': 'draft notes'},
+      );
+    });
+
+    test('does not return variables for a literal template', () {
+      expect(UriTemplateExpander('/notes/').match('/notes/'), isNull);
     });
   });
 

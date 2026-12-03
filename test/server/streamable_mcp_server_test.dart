@@ -81,6 +81,71 @@ List<Map<String, dynamic>> _decodeSseJsonMessages(String body) {
 }
 
 void main() {
+  test('reads fixed and templated resources through the SDK', () async {
+    const fixedUri = 'file:///docs/index.txt';
+    const templateUri = 'file:///docs/team%20notes.txt';
+    final server = StreamableMcpServer(
+      serverFactory: (_) {
+        final endpoint = McpServer(
+          const Implementation(name: 'resource-test', version: '1.0.0'),
+        );
+        endpoint.registerResource(
+          'Index',
+          fixedUri,
+          null,
+          (uri, extra) async => const ReadResourceResult(
+            contents: [
+              TextResourceContents(uri: fixedUri, text: 'Index'),
+            ],
+          ),
+        );
+        endpoint.registerResourceTemplate(
+          'Document',
+          ResourceTemplateRegistration(
+            'file:///docs/{name}.txt',
+            listCallback: null,
+          ),
+          null,
+          (uri, variables, extra) async => ReadResourceResult(
+            contents: [
+              TextResourceContents(
+                uri: uri.toString(),
+                text: variables['name'] as String,
+              ),
+            ],
+          ),
+        );
+        return endpoint;
+      },
+      host: '127.0.0.1',
+      port: 0,
+    );
+    await server.start();
+    addTearDown(server.stop);
+
+    final client = McpClient(
+      const Implementation(name: 'resource-client', version: '1.0.0'),
+    );
+    addTearDown(client.close);
+    await client.connect(
+      StreamableHttpClientTransport(
+        Uri.parse('http://127.0.0.1:${server.boundPort}/mcp'),
+      ),
+    );
+
+    final fixed = await client.readResource(
+      const ReadResourceRequest(uri: fixedUri),
+    );
+    expect((fixed.contents.single as TextResourceContents).text, 'Index');
+    final templated = await client.readResource(
+      const ReadResourceRequest(uri: templateUri),
+    );
+    expect(
+      (templated.contents.single as TextResourceContents).text,
+      'team notes',
+    );
+  });
+
   test('OAuthBearerChallenge builds insufficient-scope challenge', () {
     final challenge = OAuthBearerChallenge.insufficientScope(
       resourceMetadata: Uri.parse(
