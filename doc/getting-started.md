@@ -8,7 +8,7 @@ Add the MCP Dart SDK to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  mcp_dart: ^2.4.4
+  mcp_dart: ^2.4.5
 ```
 
 Then run:
