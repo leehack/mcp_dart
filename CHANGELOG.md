@@ -1,3 +1,10 @@
+## 2.4.5
+
+### Fixed
+
+- Bound work when matching resource URI templates while preserving existing
+  capture and decoding behavior.
+
 ## 2.4.4
 
 ### Fixed
