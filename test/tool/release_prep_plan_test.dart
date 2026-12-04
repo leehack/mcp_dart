@@ -41,6 +41,19 @@ void main() {
     );
   });
 
+  test('push detection can select no release for unchanged versions', () {
+    final plan = ReleasePrepPlan.detect(
+      baseSdkPubspec: _pubspec('mcp_dart', '2.3.0'),
+      headSdkPubspec: _pubspec('mcp_dart', '2.3.0'),
+      baseCliPubspec: _pubspec('mcp_dart_cli', '0.2.0'),
+      headCliPubspec: _pubspec('mcp_dart_cli', '0.2.0'),
+      allowNoVersionChange: true,
+    );
+
+    expect(plan.channel, ReleaseChannel.none);
+    expect(plan.packagesJson, '[]');
+  });
+
   test('rejects a version downgrade', () {
     expect(
       () => ReleasePrepPlan.detect(

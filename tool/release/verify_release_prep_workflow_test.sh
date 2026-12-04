@@ -31,35 +31,38 @@ grep -q -- '--package mcp_dart_cli' "$PREP_WORKFLOW" || {
   exit 1
 }
 
-grep -q 'pull_request_target:' "$MERGE_WORKFLOW" || {
-  echo 'Merged prep releases must use a trusted base workflow.' >&2
-  exit 1
-}
-grep -q 'github.event.pull_request.merged == true' "$MERGE_WORKFLOW" || {
-  echo 'The automatic release must require an actually merged PR.' >&2
-  exit 1
-}
-grep -q 'github.event.pull_request.base.ref == github.event.repository.default_branch' \
-  "$MERGE_WORKFLOW" || {
-  echo 'The automatic release must only accept the default branch.' >&2
-  exit 1
-}
-grep -q "contains(github.event.pull_request.labels.*.name, 'release-prep')" \
-  "$MERGE_WORKFLOW" || {
-  echo 'The automatic release must require the release-prep label.' >&2
-  exit 1
-}
-if grep -q 'github.event.pull_request.head.sha' "$MERGE_WORKFLOW"; then
-  echo 'The privileged merged-prep workflow must never check out a PR head.' >&2
+EXPECTED_TRIGGER=$(printf '%s\n' \
+  'on:' '  push:' '    branches:' '      - main' '    paths:' \
+  '      - pubspec.yaml' '      - packages/mcp_dart_cli/pubspec.yaml')
+ACTUAL_TRIGGER=$(sed -n '/^on:$/,/^$/p' "$MERGE_WORKFLOW" | sed '/^$/d')
+if [ "$ACTUAL_TRIGGER" != "$EXPECTED_TRIGGER" ]; then
+  echo 'Automatic release must trigger only on main pushes affecting a package manifest.' >&2
   exit 1
 fi
-# Match literal GitHub expressions.
+if grep -q 'github.event.pull_request' "$MERGE_WORKFLOW"; then
+  echo 'Automatic release cannot trust PR event fields or check out a PR head.' >&2
+  exit 1
+fi
+grep -Fq "github.repository == 'leehack/mcp_dart'" "$MERGE_WORKFLOW"
+grep -q 'pull-requests: read' "$MERGE_WORKFLOW"
+grep -q 'bash tool/release/authorize_release_prep_push.sh' "$MERGE_WORKFLOW"
+test "$(grep -Fc "needs.detect.outputs.authorized == 'true'" "$MERGE_WORKFLOW")" = 4
+if grep -q -- '--allow-no-version-change' "$PREP_WORKFLOW"; then
+  echo 'PR validation must still require a version increase.' >&2
+  exit 1
+fi
 # shellcheck disable=SC2016
-grep -q 'ref: \${{ github.event.pull_request.merge_commit_sha }}' \
-  "$MERGE_WORKFLOW" || {
-  echo 'The automatic release must check out the exact merge commit.' >&2
+grep -Fq 'ref: ${{ github.sha }}' "$MERGE_WORKFLOW" || {
+  echo 'Automatic release must check out the exact pushed commit.' >&2
   exit 1
 }
+# shellcheck disable=SC2016
+grep -Fq '[ "$GITHUB_EVENT_NAME" = "push" ] && [ "$RELEASE_SHA" != "$DEFAULT_SHA" ]' \
+  "$RELEASE_WORKFLOW" || {
+  echo 'The write job must reject stale automatic releases, even for an existing tag.' >&2
+  exit 1
+}
+# shellcheck disable=SC2016
 # shellcheck disable=SC2016
 grep -q 'release_sha: \${{ needs.detect.outputs.release_sha }}' \
   "$MERGE_WORKFLOW" || {
