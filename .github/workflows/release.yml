@@ -281,6 +281,10 @@ jobs:
             echo "❌ Could not resolve origin/$DEFAULT_BRANCH."
             exit 1
           fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$RELEASE_SHA" != "$DEFAULT_SHA" ]; then
+            echo "❌ Automatic releases must still use the latest origin/$DEFAULT_BRANCH commit."
+            exit 1
+          fi
           TAG_REF=$(git ls-remote --tags origin "refs/tags/$TAG" | awk 'NR == 1 { print $1 }')
           if [ -n "$TAG_REF" ]; then
             git fetch --quiet --force origin "refs/tags/$TAG:refs/tags/$TAG"

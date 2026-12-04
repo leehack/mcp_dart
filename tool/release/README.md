@@ -25,12 +25,22 @@ The prep PR should contain all release metadata and essential source changes:
 - keep same-repository source links on `main`.
 
 `Validate Release Prep` derives the package set from version changes and runs
-the shared metadata gate for each selected package. After a labeled prep PR is
-merged, `Release Merged Prep` checks out the exact merge commit and invokes the
-existing release authorization workflow automatically. Every automatic release
-waits for all required push CI on that exact commit. When both packages are
-selected, the SDK is released first and the workflow waits until that exact SDK
-version is visible on pub.dev before releasing the CLI.
+the shared metadata gate for each selected package. `Release Merged Prep` runs
+on pushes to canonical `main` affecting either package's pubspec. It skips
+unchanged versions. For a bump, the previous `main` must be the pushed commit's
+first parent: use a single squash or merge, not a direct, forced, or batched
+push. The read-only gate checks that GitHub associates the exact commit with
+one merged PR into `main`, with `release-prep` present before merge and still
+present. Do not change that label after the merge.
+
+The workflow briefly retries missing GitHub association or timeline data and
+fails closed if it cannot establish authorization. When recovering such a
+release, first review the exact source and required push CI; then explicitly
+authorize one `Create Release` dispatch with `package` and the exact
+`release_sha`. Every automatic release waits for all required push CI on the
+exact commit and requires it still be latest `main` at authorization. When both
+packages are selected, the SDK is released first and the workflow waits until
+that exact SDK version is visible on pub.dev before releasing the CLI.
 
 Each package release creates its immutable tag and GitHub release. The tag then
 starts `Publish to pub.dev`, which publishes the already validated immutable
@@ -161,6 +171,9 @@ push step.
 Run `bash tool/release/verify_release_prep_workflow_test.sh` to verify labeled
 prep detection, exact-merge provenance, release-CI waiting, permission scope,
 and coordinated SDK-before-CLI ordering.
+
+Run `bash tool/release/authorize_release_prep_push_test.sh` with Dart and jq to
+exercise the push and PR proof against local GitHub API fixtures.
 
 `Release Merged Prep` defaults to 60 CI checks every 30 seconds and 60 pub.dev
 checks every 15 seconds. Maintainers can tune those limits with the positive

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'release_link_manager.dart';
 
-enum ReleaseChannel { dev, stable }
+enum ReleaseChannel { dev, stable, none }
 
 class ReleasePackageVersionChange {
   const ReleasePackageVersionChange({
@@ -39,6 +39,7 @@ class ReleasePrepPlan {
     required String headSdkPubspec,
     required String baseCliPubspec,
     required String headCliPubspec,
+    bool allowNoVersionChange = false,
   }) {
     final baseSdk = ReleaseVersion.parse(
       _pubspecVersion(baseSdkPubspec, ReleasePackage.sdk),
@@ -74,6 +75,14 @@ class ReleasePrepPlan {
       );
     }
     if (changes.isEmpty) {
+      if (allowNoVersionChange) {
+        return ReleasePrepPlan(
+          changes: const [],
+          channel: ReleaseChannel.none,
+          sdkVersion: headSdk.source,
+          cliVersion: headCli.source,
+        );
+      }
       throw const FormatException(
         'A release-prep change must increase at least one package version.',
       );

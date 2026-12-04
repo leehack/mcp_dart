@@ -282,9 +282,11 @@ coordinated prep cannot mix channels.
 
 ## 4. Publish and verify `mcp_dart`
 
-1. Merge the labeled release prep PR. `Release Merged Prep` waits for the
-   required push CI on the exact merge commit, then invokes `Create Release`
-   for `mcp_dart`. Every new tag requires the latest `main` commit. A retry may
+1. Squash-merge or merge the labeled release prep PR in one `main` update.
+   `Release Merged Prep` verifies the exact push against the merged PR and its
+   pre-merge label, then waits for required push CI on that commit before
+   invoking `Create Release` for `mcp_dart`. Every new tag requires the latest
+   `main` commit. A retry may
    reuse an existing tag only when that tag resolves to the exact original
    release commit; the workflow never moves it. Manual dispatch is a recovery
    path only.

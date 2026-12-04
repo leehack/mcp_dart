@@ -1,12 +1,15 @@
 name: Release Merged Prep
 
 on:
-  pull_request_target:
-    types:
-      - closed
+  push:
+    branches:
+      - main
+    paths:
+      - pubspec.yaml
+      - packages/mcp_dart_cli/pubspec.yaml
 
 concurrency:
-  group: release-prep-${{ github.event.pull_request.merge_commit_sha }}
+  group: release-prep-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
@@ -15,47 +18,38 @@ permissions:
 jobs:
   detect:
     if: >-
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.base.ref == github.event.repository.default_branch &&
-      contains(github.event.pull_request.labels.*.name, 'release-prep')
+      github.repository == 'leehack/mcp_dart' &&
+      github.event.repository.default_branch == 'main' &&
+      github.event.repository.private == false
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
+      authorized: ${{ steps.release-plan.outputs.authorized }}
       release_cli: ${{ steps.release-plan.outputs.release_cli }}
       release_sdk: ${{ steps.release-plan.outputs.release_sdk }}
-      release_sha: ${{ steps.release-source.outputs.release_sha }}
+      release_sha: ${{ steps.release-plan.outputs.release_sha }}
       sdk_version: ${{ steps.release-plan.outputs.sdk_version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ github.sha }}
 
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
 
-      - name: Verify exact merged release source
-        id: release-source
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.merge_commit_sha }}
-        run: |
-          RELEASE_SHA=$(git rev-parse HEAD)
-          if [ "$RELEASE_SHA" != "$EXPECTED_SHA" ]; then
-            echo "Checked out $RELEASE_SHA instead of merged commit $EXPECTED_SHA."
-            exit 1
-          fi
-          echo "release_sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
-
-      - name: Detect release plan from version changes
+      - name: Authorize the exact merged release prep
         id: release-plan
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          dart tool/release/detect_release_prep.dart \
-            --base-sha "$BASE_SHA" \
-            --github-output "$GITHUB_OUTPUT"
+          GH_TOKEN: ${{ github.token }}
+        run: bash tool/release/authorize_release_prep_push.sh
 
   wait-release-ci:
     needs: detect
+    if: needs.detect.outputs.authorized == 'true'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -104,6 +98,7 @@ jobs:
     if: >-
       always() &&
       needs.detect.result == 'success' &&
+      needs.detect.outputs.authorized == 'true' &&
       needs.detect.outputs.release_sdk == 'true' &&
       needs.wait-release-ci.result == 'success'
     permissions:
@@ -123,6 +118,7 @@ jobs:
       - release-sdk
     if: >-
       always() &&
+      needs.detect.outputs.authorized == 'true' &&
       needs.detect.outputs.release_sdk == 'true' &&
       needs.detect.outputs.release_cli == 'true' &&
       needs.release-sdk.result == 'success'
@@ -164,6 +160,7 @@ jobs:
     if: >-
       always() &&
       needs.detect.result == 'success' &&
+      needs.detect.outputs.authorized == 'true' &&
       needs.detect.outputs.release_cli == 'true' &&
       needs.wait-release-ci.result == 'success' &&
       (needs.release-sdk.result == 'success' ||

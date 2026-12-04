@@ -5,12 +5,15 @@ import 'release_prep_plan.dart';
 void main(List<String> args) {
   String? baseSha;
   String? githubOutputPath;
+  var allowNoVersionChange = false;
   for (var index = 0; index < args.length; index += 1) {
     switch (args[index]) {
       case '--base-sha':
         baseSha = _value(args, ++index, '--base-sha');
       case '--github-output':
         githubOutputPath = _value(args, ++index, '--github-output');
+      case '--allow-no-version-change':
+        allowNoVersionChange = true;
       case '--help':
       case '-h':
         _printUsage();
@@ -37,6 +40,7 @@ void main(List<String> args) {
       headCliPubspec: File(
         'packages/mcp_dart_cli/pubspec.yaml',
       ).readAsStringSync(),
+      allowNoVersionChange: allowNoVersionChange,
     );
     final output = <String, String>{
       'packages': plan.packagesJson,
@@ -85,7 +89,8 @@ Never _usageError(String message) {
 void _printUsage() {
   stdout.writeln('''
 Usage: dart tool/release/detect_release_prep.dart \\
-  --base-sha <40-character-sha> [--github-output <path>]
+  --base-sha <40-character-sha> [--github-output <path>] \\
+  [--allow-no-version-change]
 
 Compares package versions at the PR base with the checked-out release-prep
 commit and reports which packages should be released and on which channel.

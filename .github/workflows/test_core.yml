@@ -44,6 +44,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Test release prep push authorization
+        run: bash tool/release/authorize_release_prep_push_test.sh
+
       - name: Resolve package formatter configurations
         run: |
           dart pub get --no-precompile
