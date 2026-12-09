@@ -1,0 +1,103 @@
+name: Windows ESLint Node comparison
+
+on:
+  push:
+    branches: [diagnostics/windows-eslint-node-comparison]
+    paths: [.github/workflows/windows-eslint-node-comparison.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 733aa0a8866d58cddd3406cc5a90c4af9daea7b5
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: '3.14.3'
+
+      - name: Record runner and source
+        shell: pwsh
+        run: |
+          Write-Host "Image: $env:ImageOS $env:ImageVersion; runner: $env:RUNNER_NAME ($env:RUNNER_ARCH)"
+          git rev-parse HEAD
+          dart --version
+
+      - name: Set up Node 24.22.3
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        continue-on-error: true
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+
+      - name: Measure Node 24.22.3
+        id: older
+        continue-on-error: true
+        shell: pwsh
+        env:
+          EXPECTED_NODE: '24.22.3'
+        run: &measure |
+          $worktree = Join-Path $env:RUNNER_TEMP "mcp-dart-node-$env:EXPECTED_NODE"
+          git worktree add --detach $worktree HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create clean fixture worktree.' }
+          $fixture = 'test/interop/ts'
+          $lock = "$fixture/package-lock.json"
+          $expectedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $lock).Hash
+          Set-Location (Join-Path $worktree $fixture)
+          $lockHash = (Get-FileHash -Algorithm SHA256 -LiteralPath 'package-lock.json').Hash
+          if ($lockHash -ne $expectedHash) { throw 'Fixture lockfile differs from the fixed checkout.' }
+          $nodeVersion = node --version
+          if ($LASTEXITCODE -ne 0 -or $nodeVersion -ne "v$env:EXPECTED_NODE") {
+            throw "Expected Node $env:EXPECTED_NODE, got $nodeVersion."
+          }
+          $npmVersion = npm --version
+          if ($LASTEXITCODE -ne 0) { throw 'Could not determine npm version.' }
+          $nodePath = node -p process.execPath
+          Write-Host "Node $nodeVersion ($nodePath); npm $npmVersion; lockfile SHA-256 $lockHash"
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed; no timing result.' }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture build failed; no timing result.' }
+          $timer = [Diagnostics.Stopwatch]::StartNew()
+          npm run test:dependency-compat
+          $testExit = $LASTEXITCODE
+          $timer.Stop()
+          $seconds = $timer.Elapsed.TotalSeconds.ToString('F3')
+          $result = "Node $nodeVersion / npm $npmVersion; lockfile SHA-256 $lockHash; compatibility suite exit $testExit in ${seconds}s."
+          Write-Host $result
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- $result"
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath 'package-lock.json').Hash -ne $lockHash) {
+            throw 'Fixture lockfile changed during the comparison.'
+          }
+          exit $testExit
+
+      - name: Set up Node 24.23.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        continue-on-error: true
+        with:
+          node-version: '24.23.0'
+          package-manager-cache: false
+
+      - name: Measure Node 24.23.0
+        id: newer
+        continue-on-error: true
+        shell: pwsh
+        env:
+          EXPECTED_NODE: '24.23.0'
+        run: *measure
+
+      - name: Summarize comparison
+        if: always()
+        shell: pwsh
+        env:
+          OLDER_RESULT: ${{ steps.older.outcome }}
+          NEWER_RESULT: ${{ steps.newer.outcome }}
+        run: |
+          Write-Host "Node 24.22.3: $env:OLDER_RESULT; Node 24.23.0: $env:NEWER_RESULT"
+          if ($env:OLDER_RESULT -ne 'success' -or $env:NEWER_RESULT -ne 'success') { exit 1 }
