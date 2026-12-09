@@ -13,6 +13,18 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
+      - name: Require the failing Windows runner image
+        id: runner_image
+        shell: pwsh
+        run: |
+          $expected = '20261207.335.1'
+          $actual = $env:ImageVersion
+          if ($actual -cne $expected) {
+            if ([string]::IsNullOrEmpty($actual)) { $actual = '<not reported>' }
+            throw "Expected Windows runner image $expected, got $actual. Neither Node version was tested."
+          }
+          Write-Host "Windows runner image $actual matches the required image."
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: 733aa0a8866d58cddd3406cc5a90c4af9daea7b5
@@ -93,7 +105,7 @@ jobs:
         run: *measure
 
       - name: Summarize comparison
-        if: always()
+        if: always() && steps.runner_image.outcome == 'success'
         shell: pwsh
         env:
           OLDER_RESULT: ${{ steps.older.outcome }}
