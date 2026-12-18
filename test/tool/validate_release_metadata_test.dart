@@ -484,12 +484,12 @@ void main() {
       '${fixture.path}/test/conformance/run_2025_server_conformance.dart',
     );
     final staleWrapper = wrapper.readAsStringSync().replaceFirst(
+          'conformance@0.2.0',
           'conformance@0.2.0-alpha.11',
-          'conformance@0.2.0-alpha.9',
         );
     wrapper.writeAsStringSync(
       '$staleWrapper\n'
-      '// @modelcontextprotocol/conformance@0.2.0-alpha.11\n',
+      '// @modelcontextprotocol/conformance@0.2.0\n',
     );
 
     final result = ReleaseMetadataValidator(fixture).validate(
@@ -562,12 +562,12 @@ void main() {
       '${fixture.path}/.github/workflows/test_core.yml',
     );
     final staleWorkflow = workflow.readAsStringSync().replaceFirst(
+          'conformance@0.2.0',
           'conformance@0.2.0-alpha.11',
-          'conformance@0.2.0-alpha.9',
         );
     workflow.writeAsStringSync(
       '$staleWorkflow\n'
-      '# npx -y @modelcontextprotocol/conformance@0.2.0-alpha.11 client\n',
+      '# npx -y @modelcontextprotocol/conformance@0.2.0 client\n',
     );
 
     final result = ReleaseMetadataValidator(fixture).validate(

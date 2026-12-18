@@ -17,10 +17,10 @@ Schema external-reference resolution, and custom JSON Schema vocabularies.
 > [!IMPORTANT]
 > This release is `mcp_dart 2.4.5`. The separately versioned CLI is
 > `mcp_dart_cli 0.2.3`, which requires `mcp_dart ^2.4.4`.
-> Current source passes every scored requirement in the official alpha.11 MCP
-> `2025-11-25` and `2026-07-28` client and server sets, including all 25
-> required 2026 authorization scenarios, plus bidirectional published
-> TypeScript SDK 2.5.0 and Python SDK 2.3.0 interoperability.
+> Current source passes every scored requirement in the official MCP
+> `2025-11-25` and `2026-07-28` client and server sets with conformance 0.2.0,
+> including all 25 required 2026 authorization scenarios, plus bidirectional
+> published TypeScript SDK 2.5.0 and Python SDK 2.3.0 interoperability.
 
 ## SDK Tier 1 target
 

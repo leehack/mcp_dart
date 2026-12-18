@@ -46,6 +46,10 @@ outside the Tier 1 Core claim.
 
 ## Latest repository self-assessment
 
+Current source passes all 117 scored scenarios from the same frozen client and
+server requirement sets with stable conformance 0.2.0; no scored scenario was
+lost or newly failed compared with alpha.11.
+
 The results below are recorded assessment evidence, not a fresh assessment of
 the current releases listed above. Release-reference updates do not rerun the
 governance assessment or change the project's formal tier status.

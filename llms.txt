@@ -28,7 +28,7 @@ means the normative wire requirements assigned to client and server roles by
 the pinned final specification; it excludes optional extensions, host UI
 behavior, an authorization-server implementation, JSON Schema external
 reference resolution, and custom JSON Schema vocabularies. The official
-alpha.11 frozen requirement sets pass against current source for both client
+0.2.0 frozen requirement sets pass against current source for both client
 and server roles in MCP 2025-11-25 and MCP 2026-07-28. The MCP 2026-07-28 set
 includes all 25 required authorization scenarios. Optional extensions and
 post-release additions remain unscored evidence rather than Core requirements.
@@ -241,8 +241,8 @@ https://github.com/leehack/mcp_dart/tree/main/packages/mcp_dart_cli
 
 - Root Dart analyzer and unit/integration tests.
 - Official MCP 2025-11-25 server/client conformance paths.
-- MCP 2026-07-28 alpha.11 client and server coverage with no expected
-  failures, including all 25 authorization scenarios.
+- MCP 2026-07-28 conformance 0.2.0 client and server coverage with no expected
+  scored failures, including all 25 required authorization scenarios.
 - Bidirectional published TypeScript SDK 2.0.0 and Python SDK 2.1.1
   interoperability on the post-#3002 discovery wire.
 - Real Chrome cross-origin Streamable HTTP smoke coverage.
