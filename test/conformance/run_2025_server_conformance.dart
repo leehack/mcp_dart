@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-const _defaultConformancePackage =
-    '@modelcontextprotocol/conformance@0.2.0-alpha.11';
+const _defaultConformancePackage = '@modelcontextprotocol/conformance@0.2.0';
 const _requirementsRevision = '2025-11-25';
 const _defaultTimeout = Duration(seconds: 90);
 

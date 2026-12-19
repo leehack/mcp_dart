@@ -12,8 +12,8 @@ conformance suites from `.github/workflows/test_core.yml`. The server suites
 use dedicated fixtures because the official conformance package calls
 hard-coded diagnostic tools, prompts, and resources.
 
-The suites pin the published alpha conformance package because no final package
-is available. Alpha.11 freezes the scored and unscored scenario sets for each
+The suites pin the stable conformance package 0.2.0. Its frozen requirement
+files preserve the scored and unscored scenario sets used by alpha.11 for each
 dated revision. CI uses those requirement sets directly and fails when any
 scored scenario fails or cannot be measured. Extensions, post-release
 additions, and pending scenarios still run for visibility but remain unscored
@@ -28,14 +28,14 @@ dart run test/conformance/run_2025_server_conformance.dart
 ```
 
 The runner starts `mcp_2025_server.dart`, runs
-`@modelcontextprotocol/conformance@0.2.0-alpha.11 server --requirements
+`@modelcontextprotocol/conformance@0.2.0 server --requirements
 2025-11-25`, and writes artifacts under
 `.dart_tool/conformance/2025_server/`.
 
 Run the MCP 2025-11-25 client suite from the repository root:
 
 ```bash
-npx -y @modelcontextprotocol/conformance@0.2.0-alpha.11 client \
+npx -y @modelcontextprotocol/conformance@0.2.0 client \
   --command "dart run test/conformance/mcp_2026_07_28_client.dart" \
   --requirements 2025-11-25 \
   --verbose \
@@ -61,12 +61,13 @@ dart run test/conformance/run_2026_07_28_server_conformance.dart
 
 The runner starts a local `StreamableMcpServer` in default Streamable HTTP SSE
 response mode, runs the frozen MCP `2026-07-28` server requirements from
-`@modelcontextprotocol/conformance@0.2.0-alpha.11`, and writes artifacts under
+`@modelcontextprotocol/conformance@0.2.0`, and writes artifacts under
 `.dart_tool/conformance/2026_07_28/`.
 
 All 37 scored server scenarios pass. The official runner also reports 13
 unscored extension or pending scenarios; nine current Tasks extension
-scenarios fail without affecting the dated Core score.
+scenarios fail and one reports only a skipped check, without affecting the
+dated Core score.
 
 Run the current client baseline from the repository root:
 
