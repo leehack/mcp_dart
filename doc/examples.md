@@ -141,7 +141,7 @@ dart run example/client_sse.dart
 - Session management
 - A real initialization, tool-list, and tool-call flow
 - Explicit Host and Origin allowlists for DNS-rebinding protection
-- Process smoke tests and bidirectional official TypeScript SDK 1.32.1 and
+- Process smoke tests and bidirectional official TypeScript SDK 1.32.3 and
   Python SDK 2.4.1 SSE interoperability tests
 
 ### Streamable HTTP

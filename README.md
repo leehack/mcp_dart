@@ -117,7 +117,7 @@ commands.
 - Hardened Streamable HTTP access and JSON-RPC error diagnostics, plus the
   deprecated, opt-in legacy HTTP+SSE client with
   same-origin routing and bidirectional interoperability against official
-  TypeScript SDK 1.32.1 and Python SDK 2.4.1 peers.
+  TypeScript SDK 1.32.3 and Python SDK 2.4.1 peers.
 
 MCP has three roles: a host owns the user experience, a client connects that
 host to one server, and a server exposes tools, resources, and prompts. A host
