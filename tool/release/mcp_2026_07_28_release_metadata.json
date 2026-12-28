@@ -29,7 +29,7 @@
     "finalReleaseReviewed": true
   },
   "publishedInteropFixtures": {
-    "typescript": "2.5.0",
+    "typescript": "2.6.0",
     "pythonMcp": "2.3.0",
     "pythonMcpTypes": "2.3.0",
     "finalReleaseReviewed": true
