@@ -11,28 +11,33 @@ The manifest pins these transitive security fixes:
 
 - `@hono/node-server 2.1.8` addresses
   [GHSA-rmxm-3fg6-px4f](https://github.com/advisories/GHSA-rmxm-3fg6-px4f).
-- `glob 14.0.6` retains the fix for
-  [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)
-  and fixes unbounded ignore-pattern expansion in
-  [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c).
-- `minimatch 11.0.9` retains the fix for
-  [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)
-  and includes the fixes released in 11.0.8 for
-  [GHSA-c859-jr93-m5j4](https://github.com/isaacs/minimatch/security/advisories/GHSA-c859-jr93-m5j4)
-  and
-  [GHSA-hqmv-qgp3-jx75](https://github.com/isaacs/minimatch/security/advisories/GHSA-hqmv-qgp3-jx75).
+- `glob 15.0.14` includes fixes for
+  [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4),
+  [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c),
+  [GHSA-hp5p-9wvv-f553](https://github.com/advisories/GHSA-hp5p-9wvv-f553),
+  [GHSA-c2rc-mfgr-7g6v](https://github.com/advisories/GHSA-c2rc-mfgr-7g6v),
+  [GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq),
+  [GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3).
+- `minimatch 11.0.26` satisfies glob's `^11.0.26` requirement and includes fixes for
+  [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+  [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4),
+  [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75),
+  [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr),
+  [GHSA-2mvf-44v5-7m6v](https://github.com/advisories/GHSA-2mvf-44v5-7m6v),
+  [GHSA-49wm-jrhm-7jr8](https://github.com/advisories/GHSA-49wm-jrhm-7jr8).
 
-The lockfile also resolves `hono 4.13.18` within the SDK's existing range for
+The lockfile also resolves `hono 4.13.28` within the SDK's existing range for
 Hono security fixes, including the mount-prefix middleware bypass described in
 [GHSA-4m76-xfj5-7975](https://github.com/honojs/hono/security/advisories/GHSA-4m76-xfj5-7975).
 
-Both TypeScript fixture lockfiles resolve `cross-spawn 7.1.0` within existing
+Both TypeScript fixture lockfiles resolve `cross-spawn 7.1.2` within existing
 dependency ranges to fix Windows batch-file command injection in
 [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
 
-The minimatch pin satisfies ESLint 10.15.0's declared range (`^11.0.5`),
-but some legacy parents still declare minimatch 10.x ranges. The glob override
-also crosses a parent's declared major range. These overrides are specific to
+The minimatch pin satisfies ESLint 10.17.0's declared range (`^11.0.5`).
+`@modelcontextprotocol/server-filesystem 2026.8.31` declares glob `^13.0.6`
+and minimatch `^10.0.1`, so both overrides cross its declared major ranges.
+These overrides are specific to
 this Node 24 fixture; tests cover matching behavior, filesystem tool calls,
 and lint file selection. Minimatch depends on the BlueOak-1.0.0-licensed
 transitive package `@isaacs/nonrecursive-glob-match`.
