@@ -31,8 +31,8 @@
   },
   "overrides": {
     "@hono/node-server": "2.1.8",
-    "glob": "14.0.6",
-    "minimatch": "11.0.10"
+    "glob": "15.0.14",
+    "minimatch": "11.0.26"
   },
   "engines": {
     "node": ">=24"
